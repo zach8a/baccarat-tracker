@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Baccarat Tracker</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #0d0d1a;
+      --card: rgba(255,255,255,0.06);
+      --border: rgba(255,255,255,0.1);
+      --text: #f0f0ff;
+      --muted: rgba(255,255,255,0.4);
+      --banker: #dc2626;
+      --banker-bg: rgba(220,38,38,0.15);
+      --banker-border: rgba(220,38,38,0.4);
+      --player: #2563eb;
+      --player-bg: rgba(37,99,235,0.15);
+      --player-border: rgba(37,99,235,0.4);
+      --tie: #16a34a;
+      --tie-bg: rgba(22,163,74,0.15);
+      --tie-border: rgba(22,163,74,0.4);
+      --green: #34d399;
+      --red: #f87171;
+      --yellow: #fbbf24;
+      --purple: #a78bfa;
+      --orange: #fb923c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse at top left, rgba(220,38,38,0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at bottom right, rgba(37,99,235,0.15) 0%, transparent 50%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a0505 0%, #050520 100%);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-left { display: flex; flex-direction: column; gap: 2px; }
+    header h1 { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
+    header h1 span.r { color: var(--banker); }
+    header h1 span.b { color: var(--player); }
+    .shoe-badge {
+      font-size: 0.62rem; font-weight: 700; color: var(--yellow);
+      text-transform: uppercase; letter-spacing: .08em;
+    }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .hand-count { font-size: 0.72rem; color: var(--muted); text-align: right; }
+    .hdr-btn {
+      padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06); color: var(--muted);
+      font-size: 0.7rem; font-weight: 600; cursor: pointer; transition: all .15s; white-space: nowrap;
+    }
+    .hdr-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.25); }
+    .hdr-btn.active { color: var(--green); border-color: var(--green); background: rgba(52,211,153,0.1); }
+
+    .container { max-width: 900px; margin: 0 auto; padding: 14px 14px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      backdrop-filter: blur(10px);
+    }
+    .card-title {
+      font-size: 0.66rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--muted); margin-bottom: 10px;
+    }
+
+    /* ── Recommendation ── */
+    .rec-box {
+      border-radius: 14px; padding: 14px 16px; text-align: center;
+      margin-bottom: 8px; border: 2px solid transparent; transition: all .3s; position: relative;
+    }
+    .rec-box.B { background: var(--banker-bg); border-color: var(--banker); }
+    .rec-box.P { background: var(--player-bg); border-color: var(--player); }
+    .rec-box.T { background: var(--tie-bg); border-color: var(--tie); }
+    .rec-box.none { background: rgba(255,255,255,0.04); border-color: var(--border); }
+    .rec-box.acc-hot { box-shadow: 0 0 0 2px rgba(52,211,153,0.5); }
+    .rec-box.acc-cold { box-shadow: 0 0 0 2px rgba(248,113,113,0.5); }
+    .rec-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
+    .rec-bet { font-size: 1.6rem; font-weight: 900; margin-bottom: 3px; }
+    .rec-bet.B { color: var(--banker); }
+    .rec-bet.P { color: var(--player); }
+    .rec-bet.T { color: var(--tie); }
+    .rec-reason { font-size: 0.75rem; color: var(--muted); margin-bottom: 8px; }
+    .conf-bar-wrap { background: rgba(255,255,255,0.08); border-radius: 6px; height: 7px; overflow: hidden; }
+    .conf-bar-fill { height: 100%; border-radius: 6px; transition: width .4s; }
+    .conf-label { display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--muted); margin-top: 4px; }
+
+    /* accuracy strip in rec box */
+    .acc-strip { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; font-size: 0.65rem; color: var(--muted); }
+    .acc-dots { display: flex; gap: 3px; }
+    .acc-dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.12); }
+    .acc-dot.w { background: var(--green); }
+    .acc-dot.l { background: var(--red); }
+    .acc-dot.s { background: var(--yellow); opacity:0.5; }
+    .acc-model-badge {
+      padding: 2px 8px; border-radius: 10px; font-size: 0.6rem; font-weight: 700;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .acc-model-badge.hot { background: rgba(52,211,153,0.15); color: var(--green); border: 1px solid rgba(52,211,153,0.4); }
+    .acc-model-badge.cold { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.4); }
+    .acc-model-badge.neutral { background: rgba(255,255,255,0.06); color: var(--muted); border: 1px solid var(--border); }
+
+    /* ── Stats ── */
+    .stats-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .stat-box {
+      flex: 1; min-width: 70px; background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; text-align: center;
+    }
+    .stat-lbl { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px; font-weight: 600; }
+    .stat-val { font-size: 1.1rem; font-weight: 800; }
+
+    /* ── Pattern badges ── */
+    .pattern-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .pat-badge { padding: 3px 10px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; border: 1px solid transparent; }
+    .pat-badge.active-streak { background: rgba(251,191,36,0.15); border-color: rgba(251,191,36,0.4); color: var(--yellow); }
+    .pat-badge.choppy  { background: rgba(167,139,250,0.15); border-color: rgba(167,139,250,0.4); color: var(--purple); }
+    .pat-badge.streaky { background: rgba(251,146,60,0.15);  border-color: rgba(251,146,60,0.4);  color: var(--orange); }
+    .pat-badge.neutral { background: rgba(255,255,255,0.06); border-color: var(--border); color: var(--muted); }
+
+    /* ── Hot Zones ── */
+    .hz-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .hz-table th { color: var(--muted); font-size: 0.62rem; text-transform: uppercase; letter-spacing: .05em; padding: 5px 8px; text-align: center; border-bottom: 1px solid var(--border); }
+    .hz-table td { padding: 7px 8px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.04); font-weight: 600; }
+    .hz-table tr:last-child td { border-bottom: none; }
+    .hz-lbl { text-align: left !important; color: var(--muted); font-size: 0.7rem; }
+
+    /* ── Deviation ── */
+    .dev-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .dev-name { font-size: 0.72rem; font-weight: 700; width: 60px; }
+    .dev-bar-wrap { flex: 1; background: rgba(255,255,255,0.06); border-radius: 4px; height: 10px; position: relative; }
+    .dev-bar-expected { position: absolute; height: 100%; border-radius: 4px; opacity: 0.3; }
+    .dev-bar-actual { position: absolute; height: 100%; border-radius: 4px; }
+    .dev-marker { position: absolute; top: -3px; height: 16px; width: 2px; background: #fff; opacity: 0.6; }
+    .dev-vals { font-size: 0.68rem; color: var(--muted); width: 90px; text-align: right; }
+    .dev-diff-pos { color: #34d399; font-weight: 700; }
+    .dev-diff-neg { color: #f87171; font-weight: 700; }
+
+    /* ── Shoe penetration ── */
+    .pen-bar-wrap { background: rgba(255,255,255,0.06); border-radius: 6px; height: 12px; overflow: hidden; margin-bottom: 6px; }
+    .pen-bar-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--player), var(--banker)); transition: width .4s; }
+    .pen-labels { display: flex; justify-content: space-between; font-size: 0.65rem; color: var(--muted); }
+
+    /* ── Alternation index ── */
+    .alt-gauge-wrap { display: flex; align-items: center; gap: 12px; }
+    .alt-gauge { flex: 1; }
+    .alt-bar { height: 14px; border-radius: 7px; background: linear-gradient(90deg, var(--banker) 0%, #a78bfa 50%, var(--player) 100%); position: relative; margin-bottom: 4px; }
+    .alt-needle { position: absolute; top: -4px; width: 4px; height: 22px; background: #fff; border-radius: 2px; transform: translateX(-50%); transition: left .4s; box-shadow: 0 0 6px rgba(255,255,255,0.5); }
+    .alt-labels { display: flex; justify-content: space-between; font-size: 0.6rem; color: var(--muted); }
+    .alt-score { font-size: 1.4rem; font-weight: 900; min-width: 48px; text-align: center; }
+
+    /* ── Pattern repeat ── */
+    .repeat-item { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.78rem; }
+    .repeat-item:last-child { border-bottom: none; }
+    .repeat-seq { display: flex; gap: 3px; }
+    .repeat-pill { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.55rem; font-weight: 800; border: 1px solid transparent; }
+    .repeat-pill.B { background: var(--banker-bg); border-color: var(--banker); color: var(--banker); }
+    .repeat-pill.P { background: var(--player-bg); border-color: var(--player); color: var(--player); }
+    .repeat-pill.T { background: var(--tie-bg); border-color: var(--tie); color: var(--tie); }
+    .repeat-count { font-size: 0.7rem; color: var(--yellow); font-weight: 700; }
+
+    /* ── Big Road ── */
+    #big-road-wrap, .road-wrap { overflow-x: auto; padding-bottom: 4px; }
+    .big-road-grid {
+      display: grid; grid-template-rows: repeat(6, 30px);
+      grid-auto-flow: column; grid-auto-columns: 30px; gap: 2px; min-width: max-content;
+    }
+    .br-cell {
+      width: 30px; height: 30px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.65rem; font-weight: 800; border: 2px solid transparent;
+    }
+    .br-cell.B { background: var(--banker-bg); border-color: var(--banker); color: var(--banker); }
+    .br-cell.P { background: var(--player-bg); border-color: var(--player); color: var(--player); }
+    .br-cell.T { background: var(--tie-bg); border-color: var(--tie); color: var(--tie); }
+    .br-cell.empty { background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.05); }
+
+    /* Derived roads */
+    .derived-road-grid {
+      display: grid; grid-template-rows: repeat(6, 22px);
+      grid-auto-flow: column; grid-auto-columns: 22px; gap: 2px; min-width: max-content;
+    }
+    .dr-cell {
+      width: 22px; height: 22px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.5rem; font-weight: 800; border: 1.5px solid transparent;
+    }
+    .dr-cell.R { background: rgba(220,38,38,0.15); border-color: var(--banker); color: var(--banker); }
+    .dr-cell.U { background: rgba(37,99,235,0.15);  border-color: var(--player); color: var(--player); }
+    .dr-cell.empty { background: rgba(255,255,255,0.02); border-color: rgba(255,255,255,0.04); }
+
+    /* Road tabs */
+    .road-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .road-tab { padding: 4px 12px; border-radius: 16px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 0.7rem; cursor: pointer; font-weight: 600; transition: all .15s; }
+    .road-tab.active { background: rgba(220,38,38,0.15); border-color: var(--banker); color: var(--banker); }
+
+    /* ── Bet buttons ── */
+    .bet-buttons { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .bet-btn {
+      padding: 16px 8px; border-radius: 14px; border: 2px solid transparent;
+      font-size: 0.95rem; font-weight: 800; cursor: pointer; transition: all .15s;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
+    }
+    .bet-btn:active { transform: scale(0.94); }
+    .bet-btn.banker { background: var(--banker-bg); border-color: var(--banker); color: var(--banker); }
+    .bet-btn.player { background: var(--player-bg); border-color: var(--player); color: var(--player); }
+    .bet-btn.tie    { background: var(--tie-bg);    border-color: var(--tie);    color: var(--tie); }
+    .bet-btn:hover  { filter: brightness(1.2); }
+    .bet-btn .btn-sub { font-size: 0.6rem; font-weight: 600; opacity: 0.7; text-transform: uppercase; letter-spacing: .05em; }
+
+    /* ── Actions ── */
+    .action-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .action-btn {
+      flex: 1; padding: 8px 6px; border-radius: 10px; min-width: 60px;
+      border: 1px solid var(--border); background: rgba(255,255,255,0.05);
+      color: var(--muted); font-size: 0.72rem; font-weight: 600; cursor: pointer; transition: all .15s;
+    }
+    .action-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.25); }
+    .action-btn.danger:hover { color: #f87171; border-color: rgba(248,113,113,0.4); }
+    .action-btn.active { color: var(--green); border-color: var(--green); background: rgba(52,211,153,0.1); }
+
+    /* ── Outcome buttons ── */
+    .outcome-row { display: flex; gap: 8px; margin-bottom: 6px; }
+    .outcome-btn {
+      flex: 1; padding: 11px 6px; border-radius: 12px; border: 2px solid transparent;
+      font-size: 0.82rem; font-weight: 800; cursor: pointer; transition: all .15s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .outcome-btn:active { transform: scale(0.94); }
+    .outcome-btn.won  { background: rgba(52,211,153,0.12); border-color: var(--green); color: var(--green); }
+    .outcome-btn.skip { background: rgba(251,191,36,0.1);  border-color: rgba(251,191,36,0.4); color: var(--yellow); }
+    .outcome-btn.lost { background: rgba(248,113,113,0.12); border-color: var(--red); color: var(--red); }
+    .outcome-btn:disabled { opacity: 0.28; cursor: not-allowed; transform: none; }
+
+    /* ── Kelly hint ── */
+    .kelly-row {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.72rem; color: var(--muted); margin-bottom: 8px;
+      padding: 6px 12px; background: rgba(255,255,255,0.04); border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .kelly-val { font-weight: 800; color: var(--yellow); font-size: 0.82rem; }
+
+    /* ── Bet size row ── */
+    .bet-size-row {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.72rem; color: var(--muted); margin-bottom: 10px;
+      padding: 7px 12px; background: rgba(255,255,255,0.04); border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .bet-size-row input {
+      width: 70px; background: rgba(255,255,255,0.08); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text); padding: 4px 8px; font-size: 0.78rem;
+      font-weight: 700; outline: none; text-align: center;
+    }
+    .bet-size-row input:focus { border-color: var(--yellow); }
+
+    /* ── Import ── */
+    .import-tap-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .import-tap-btn {
+      padding: 9px 16px; border-radius: 10px; border: 2px solid transparent;
+      font-size: 0.85rem; font-weight: 800; cursor: pointer; transition: all .15s;
+    }
+    .import-tap-btn:active { transform: scale(0.92); }
+    .import-tap-btn.banker   { background: var(--banker-bg); border-color: var(--banker); color: var(--banker); }
+    .import-tap-btn.player   { background: var(--player-bg); border-color: var(--player); color: var(--player); }
+    .import-tap-btn.tie      { background: var(--tie-bg);    border-color: var(--tie);    color: var(--tie); }
+    .import-tap-btn.undo-tap { background: rgba(255,255,255,0.05); border-color: var(--border); color: var(--muted); margin-left: auto; }
+    .import-row { display: flex; gap: 8px; }
+    .import-row input {
+      flex: 1; background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); padding: 8px 12px; font-size: 0.8rem; outline: none;
+    }
+    .import-row input:focus { border-color: var(--banker); }
+    .import-row button {
+      padding: 8px 14px; border-radius: 10px; border: none;
+      background: linear-gradient(135deg, var(--banker), var(--player));
+      color: #fff; font-weight: 700; font-size: 0.8rem; cursor: pointer;
+    }
+    .import-hint { font-size: 0.65rem; color: var(--muted); margin-top: 5px; }
+
+    /* ── History strip ── */
+    .history-strip { display: flex; flex-wrap: wrap; gap: 4px; }
+    .hs-pill {
+      width: 26px; height: 26px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.62rem; font-weight: 800; border: 1.5px solid transparent;
+    }
+    .hs-pill.B { background: var(--banker-bg); border-color: var(--banker); color: var(--banker); }
+    .hs-pill.P { background: var(--player-bg); border-color: var(--player); color: var(--player); }
+    .hs-pill.T { background: var(--tie-bg);    border-color: var(--tie);    color: var(--tie); }
+
+    .empty-state { text-align: center; color: var(--muted); padding: 16px 0; font-size: 0.82rem; }
+    .section-divider {
+      font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em;
+      color: var(--muted); margin: 16px 0 10px; border-left: 3px solid var(--banker); padding-left: 8px;
+    }
+
+    /* ── P&L card ── */
+    .pnl-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .pnl-box {
+      flex: 1; min-width: 65px; background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; text-align: center;
+    }
+    .pnl-lbl { font-size: 0.58rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px; font-weight: 600; }
+    .pnl-val { font-size: 1rem; font-weight: 800; }
+    .pnl-pos { color: var(--green); }
+    .pnl-neg { color: var(--red); }
+    .pnl-neutral { color: var(--muted); }
+
+    /* Last X accuracy meters */
+    .lastx-row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .lastx-box {
+      flex: 1; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 10px;
+    }
+    .lastx-lbl { font-size: 0.6rem; color: var(--muted); text-transform: uppercase; margin-bottom: 5px; font-weight: 600; }
+    .lastx-dots { display: flex; gap: 3px; margin-bottom: 4px; }
+    .lx-dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.1); }
+    .lx-dot.w { background: var(--green); }
+    .lx-dot.l { background: var(--red); }
+    .lx-dot.s { background: var(--yellow); opacity: 0.5; }
+    .lastx-pct { font-size: 0.82rem; font-weight: 800; }
+
+    /* All-time row */
+    .alltime-strip {
+      font-size: 0.7rem; color: var(--muted); padding: 7px 10px;
+      background: rgba(255,255,255,0.03); border-radius: 8px; margin-bottom: 8px;
+      display: flex; gap: 12px; flex-wrap: wrap;
+    }
+    .alltime-strip strong { color: var(--text); }
+
+    /* Outcome log */
+    .outcome-log { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+    .ol-pill {
+      padding: 3px 8px; border-radius: 10px; font-size: 0.62rem; font-weight: 700;
+      border: 1px solid transparent; cursor: default;
+    }
+    .ol-pill.W { background: rgba(52,211,153,0.12); border-color: var(--green); color: var(--green); }
+    .ol-pill.L { background: rgba(248,113,113,0.12); border-color: var(--red); color: var(--red); }
+    .ol-pill.S { background: rgba(251,191,36,0.1); border-color: rgba(251,191,36,0.3); color: var(--yellow); }
+
+    /* P&L chart */
+    .pnl-chart-wrap { margin-bottom: 8px; }
+    .pnl-chart-wrap svg { display: block; }
+
+    /* Signal accuracy table */
+    .sig-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; }
+    .sig-table th { color: var(--muted); font-size: 0.6rem; text-transform: uppercase; letter-spacing: .05em; padding: 5px 8px; text-align: center; border-bottom: 1px solid var(--border); }
+    .sig-table th:first-child { text-align: left; }
+    .sig-table td { padding: 7px 8px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.04); font-weight: 600; }
+    .sig-table td:first-child { text-align: left; color: var(--muted); font-size: 0.7rem; }
+    .sig-table tr:last-child td { border-bottom: none; }
+    .sig-bar-wrap { background: rgba(255,255,255,0.08); border-radius: 3px; height: 4px; overflow: hidden; display: inline-block; width: 40px; vertical-align: middle; margin-left: 4px; }
+    .sig-bar-fill { height: 100%; border-radius: 3px; }
+    .best-signal { background: rgba(52,211,153,0.08); }
+
+    /* Shoe history */
+    .shoe-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.76rem;
+    }
+    .shoe-item:last-child { border-bottom: none; }
+    .shoe-name { font-weight: 700; color: var(--text); }
+    .shoe-meta { font-size: 0.65rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1><span class="r">B</span><span class="b">ac</span>carat Tracker</h1>
+    <div class="shoe-badge" id="shoe-label">Shoe 1</div>
+  </div>
+  <div class="header-right">
+    <button class="hdr-btn" id="wake-btn" onclick="toggleWakeLock()" title="Prevent screen lock">
+      <i class="fa-solid fa-lock"></i> Wake
+    </button>
+    <div class="hand-count"><span id="hand-count">0</span> hands<br><span id="shoe-pct" style="color:var(--yellow)"></span></div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Next Bet Recommendation -->
+  <div id="rec-box" class="rec-box none">
+    <div class="rec-label">Next Bet Recommendation</div>
+    <div class="rec-bet" id="rec-bet">—</div>
+    <div class="rec-reason" id="rec-reason">Log at least 5 hands to get a recommendation</div>
+    <div class="conf-bar-wrap">
+      <div class="conf-bar-fill" id="conf-bar" style="width:0%;background:var(--banker)"></div>
+    </div>
+    <div class="conf-label"><span>Confidence</span><span id="conf-pct">—</span></div>
+    <div class="acc-strip" id="acc-strip" style="display:none"></div>
+  </div>
+
+  <!-- Outcome Buttons + Kelly -->
+  <div id="outcome-section" style="display:none">
+    <div class="outcome-row">
+      <button class="outcome-btn won"  onclick="logOutcome('W')"><i class="fa-solid fa-check"></i> Won</button>
+      <button class="outcome-btn skip" onclick="logSkip()"><i class="fa-solid fa-forward"></i> Skip</button>
+      <button class="outcome-btn lost" onclick="logOutcome('L')"><i class="fa-solid fa-xmark"></i> Lost</button>
+    </div>
+    <div class="kelly-row" id="kelly-row" style="display:none">
+      <span><i class="fa-solid fa-chart-line"></i> Kelly suggestion</span>
+      <span class="kelly-val" id="kelly-val">—</span>
+    </div>
+  </div>
+
+  <!-- Bet Size -->
+  <div class="bet-size-row">
+    <i class="fa-solid fa-dollar-sign"></i>
+    <span>Bet size:</span>
+    <input id="bet-size-input" type="number" value="5" min="0.5" step="0.5" onchange="updateBetSize(this.value)">
+    <span style="margin-left:4px;font-size:0.65rem">(used for P&L + Kelly)</span>
+  </div>
+
+  <!-- Input Buttons -->
+  <div class="bet-buttons">
+    <button class="bet-btn banker" onclick="logResult('B')">
+      <i class="fa-solid fa-b" style="font-size:1.3rem"></i>
+      <span>BANKER</span><span class="btn-sub">Red</span>
+    </button>
+    <button class="bet-btn player" onclick="logResult('P')">
+      <i class="fa-solid fa-p" style="font-size:1.3rem"></i>
+      <span>PLAYER</span><span class="btn-sub">Blue</span>
+    </button>
+    <button class="bet-btn tie" onclick="logResult('T')">
+      <i class="fa-solid fa-t" style="font-size:1.3rem"></i>
+      <span>TIE</span><span class="btn-sub">Green</span>
+    </button>
+  </div>
+
+  <!-- Actions -->
+  <div class="action-row">
+    <button class="action-btn" onclick="undoLast()"><i class="fa-solid fa-rotate-left"></i> Undo</button>
+    <button class="action-btn" onclick="newShoe()"><i class="fa-solid fa-shoe-prints"></i> New Shoe</button>
+    <button class="action-btn" onclick="copySession()"><i class="fa-solid fa-clipboard"></i> Copy</button>
+    <button class="action-btn danger" onclick="clearAll()"><i class="fa-solid fa-trash"></i> Clear</button>
+  </div>
+
+  <!-- P&L Tracker -->
+  <div class="card" id="pnl-card" style="display:none">
+    <div class="card-title"><i class="fa-solid fa-sack-dollar"></i> Bet Outcomes — $<span id="pnl-bet-size-label">5</span>/bet</div>
+
+    <!-- Current shoe stats -->
+    <div class="pnl-row">
+      <div class="pnl-box">
+        <div class="pnl-lbl">Shoe P&L</div>
+        <div class="pnl-val" id="pnl-total">$0</div>
+      </div>
+      <div class="pnl-box">
+        <div class="pnl-lbl">Win Rate</div>
+        <div class="pnl-val" id="pnl-winrate">—</div>
+      </div>
+      <div class="pnl-box">
+        <div class="pnl-lbl">Bets</div>
+        <div class="pnl-val pnl-neutral" id="pnl-bets">0</div>
+      </div>
+      <div class="pnl-box">
+        <div class="pnl-lbl">W / L / S</div>
+        <div class="pnl-val" id="pnl-wl">—</div>
+      </div>
+    </div>
+
+    <!-- All-time across shoes -->
+    <div class="alltime-strip" id="alltime-strip" style="display:none">
+      <span><i class="fa-solid fa-globe"></i> All-time:</span>
+      <span>P&L <strong id="at-pnl">$0</strong></span>
+      <span>Win Rate <strong id="at-wr">—</strong></span>
+      <span>Bets <strong id="at-bets">0</strong></span>
+    </div>
+
+    <!-- Last X accuracy meters -->
+    <div class="lastx-row" id="lastx-row" style="display:none">
+      <div class="lastx-box">
+        <div class="lastx-lbl">Last 5 bets</div>
+        <div class="lastx-dots" id="lx5-dots"></div>
+        <div class="lastx-pct" id="lx5-pct" style="color:var(--muted)">—</div>
+      </div>
+      <div class="lastx-box">
+        <div class="lastx-lbl">Last 10 bets</div>
+        <div class="lastx-dots" id="lx10-dots"></div>
+        <div class="lastx-pct" id="lx10-pct" style="color:var(--muted)">—</div>
+      </div>
+    </div>
+
+    <!-- P&L chart -->
+    <div class="pnl-chart-wrap" id="pnl-chart" style="display:none"></div>
+
+    <!-- Outcome log -->
+    <div class="outcome-log" id="outcome-log"></div>
+
+    <!-- Footer actions -->
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;">
+      <button class="action-btn" style="flex:none;padding:5px 12px;font-size:0.7rem;" onclick="copySession()">
+        <i class="fa-solid fa-clipboard"></i> Copy Summary
+      </button>
+      <button class="action-btn danger" style="flex:none;padding:5px 12px;font-size:0.7rem;" onclick="clearOutcomes()">
+        <i class="fa-solid fa-trash"></i> Reset P&L
+      </button>
+    </div>
+  </div>
+
+  <!-- Signal Accuracy -->
+  <div class="card" id="signal-card" style="display:none">
+    <div class="card-title"><i class="fa-solid fa-crosshairs"></i> Signal Accuracy — Which Predictor Wins Most</div>
+    <div id="signal-content"></div>
+  </div>
+
+  <!-- Shoe History -->
+  <div class="card" id="shoe-history-card" style="display:none">
+    <div class="card-title"><i class="fa-solid fa-book"></i> Shoe History</div>
+    <div id="shoe-history-content"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-chart-bar"></i> Shoe Statistics</div>
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-lbl">Banker</div><div class="stat-val" style="color:var(--banker)" id="stat-b">0%</div></div>
+      <div class="stat-box"><div class="stat-lbl">Player</div><div class="stat-val" style="color:var(--player)" id="stat-p">0%</div></div>
+      <div class="stat-box"><div class="stat-lbl">Tie</div><div class="stat-val" style="color:var(--tie)" id="stat-t">0%</div></div>
+      <div class="stat-box"><div class="stat-lbl">Streak</div><div class="stat-val" id="stat-streak">—</div></div>
+    </div>
+    <div class="pattern-row" id="pattern-row"></div>
+  </div>
+
+  <!-- Advanced Analytics -->
+  <div class="section-divider"><i class="fa-solid fa-flask"></i> Advanced Analytics</div>
+
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-scale-balanced"></i> Deviation from Expected Probability</div>
+    <div id="deviation-content"><div class="empty-state">Need 10+ hands</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-fire"></i> Hot Zones — Last N Hands</div>
+    <div id="hot-zones-content"><div class="empty-state">Need 5+ hands</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-gauge-high"></i> Alternation Index</div>
+    <div class="alt-gauge-wrap">
+      <div class="alt-gauge">
+        <div class="alt-bar"><div class="alt-needle" id="alt-needle" style="left:50%"></div></div>
+        <div class="alt-labels">
+          <span style="color:var(--banker)">Streaky</span>
+          <span>Balanced</span>
+          <span style="color:var(--player)">Choppy</span>
+        </div>
+      </div>
+      <div>
+        <div class="alt-score" id="alt-score" style="color:var(--muted)">—</div>
+        <div style="font-size:0.6rem;color:var(--muted);text-align:center">/ 100</div>
+      </div>
+    </div>
+    <div id="alt-label" style="font-size:0.72rem;color:var(--muted);margin-top:8px;text-align:center;">Log 5+ hands to calculate</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-layer-group"></i> Shoe Penetration (8 Decks ≈ 80 Playable Hands)</div>
+    <div class="pen-bar-wrap"><div class="pen-bar-fill" id="pen-bar" style="width:0%"></div></div>
+    <div class="pen-labels">
+      <span>Start</span>
+      <span id="pen-label">0 / ~80 hands</span>
+      <span>End of Shoe</span>
+    </div>
+    <div id="pen-note" style="font-size:0.68rem;color:var(--muted);margin-top:6px;"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-repeat"></i> Pattern Repeat Detector</div>
+    <div id="pattern-repeat-content"><div class="empty-state">Need 10+ hands to detect patterns</div></div>
+  </div>
+
+  <!-- Roads -->
+  <div class="section-divider"><i class="fa-solid fa-table-cells"></i> Road Maps</div>
+
+  <div class="card">
+    <div class="road-tabs">
+      <button class="road-tab active" onclick="switchRoad('big')">Big Road</button>
+      <button class="road-tab" onclick="switchRoad('eye')">Big Eye Boy</button>
+      <button class="road-tab" onclick="switchRoad('small')">Small Road</button>
+      <button class="road-tab" onclick="switchRoad('cockroach')">Cockroach</button>
+    </div>
+    <div class="road-wrap"><div id="road-display"></div></div>
+    <div id="road-legend" style="font-size:0.65rem;color:var(--muted);margin-top:8px;"></div>
+  </div>
+
+  <!-- Import -->
+  <div class="section-divider"><i class="fa-solid fa-file-import"></i> Import Past Data</div>
+
+  <div class="card">
+    <div class="import-tap-row">
+      <button class="import-tap-btn banker" onclick="importTap('B')">B</button>
+      <button class="import-tap-btn player" onclick="importTap('P')">P</button>
+      <button class="import-tap-btn tie"    onclick="importTap('T')">T</button>
+      <button class="import-tap-btn undo-tap" onclick="importUndo()"><i class="fa-solid fa-delete-left"></i></button>
+    </div>
+    <div id="import-preview" class="history-strip" style="min-height:32px;margin-bottom:10px;"></div>
+    <div class="import-row">
+      <input id="import-input" type="text" placeholder="Or type: B,B,P,T,B,P...">
+      <button onclick="importData()">Add All</button>
+    </div>
+    <div class="import-hint">Tap colors or type results, then hit Add All to load into tracker</div>
+  </div>
+
+  <!-- Hand History -->
+  <div class="card">
+    <div class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> Hand History (last 60)</div>
+    <div id="history-strip" class="history-strip"><div class="empty-state">No hands logged yet</div></div>
+  </div>
+
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────
+let history  = JSON.parse(localStorage.getItem('bac-history')  || '[]');
+let outcomes = JSON.parse(localStorage.getItem('bac-outcomes') || '[]');
+let shoes    = JSON.parse(localStorage.getItem('bac-shoes')    || '[]');
+let betSize  = parseFloat(localStorage.getItem('bac-bet-size') || '5');
+let pendingRec  = null;
+let importBuffer = [];
+let activeRoad  = 'big';
+let wakeLock    = null;
+
+const EXPECTED = { B: 45.86, P: 44.62, T: 9.52 };
+
+// Signal labels for display
+const SIG_LABELS = {
+  'streak-strong':   'Strong streak (5+)',
+  'streak-choppy':   'Streak in choppy shoe',
+  'streak-moderate': 'Moderate streak (3-4)',
+  'choppy-switch':   'Choppy — switch sides',
+  'choppy-opposite': 'Choppy — bet opposite',
+  'hot-banker':      'Banker hot zone',
+  'hot-player':      'Player hot zone',
+  'statistical':     'Statistical edge only',
+};
+
+// ── Core ──────────────────────────────────────────────────────────────────
+function render() {
+  localStorage.setItem('bac-history', JSON.stringify(history));
+  renderStats();
+  renderRecommendation();
+  renderDeviations();
+  renderHotZones();
+  renderAlternationIndex();
+  renderShoePenetration();
+  renderPatternRepeat();
+  renderRoad(activeRoad);
+  renderHistory();
+  renderPnL();
+  document.getElementById('hand-count').textContent = history.length;
+}
+
+function logResult(v) {
+  history.push(v);
+  // Haptic feedback
+  if (navigator.vibrate) navigator.vibrate(30);
+  // After logging a new hand, fresh recommendation — re-enable outcome buttons
+  pendingRec = null;
+  render();
+}
+
+function undoLast() {
+  if (history.length) { history.pop(); render(); }
+}
+
+function clearAll() {
+  if (!history.length) return;
+  if (!confirm('Clear all hands in current shoe?')) return;
+  history = [];
+  pendingRec = null;
+  render();
+}
+
+// ── Bet Size ──────────────────────────────────────────────────────────────
+function updateBetSize(v) {
+  betSize = Math.max(0.5, parseFloat(v) || 5);
+  document.getElementById('bet-size-input').value = betSize;
+  localStorage.setItem('bac-bet-size', betSize);
+  document.getElementById('pnl-bet-size-label').textContent = betSize;
+  renderPnL();
+  renderRecommendation(); // refresh Kelly
+}
+
+// ── Import ────────────────────────────────────────────────────────────────
+function importTap(v) { importBuffer.push(v); renderImportPreview(); }
+function importUndo() { importBuffer.pop(); renderImportPreview(); }
+
+function renderImportPreview() {
+  const el = document.getElementById('import-preview');
+  if (!importBuffer.length) {
+    el.innerHTML = '<span style="color:var(--muted);font-size:0.72rem;">Tap above to build sequence…</span>';
+    return;
+  }
+  el.innerHTML = importBuffer.map(h => `<div class="hs-pill ${h}">${h}</div>`).join('');
+}
+
+function importData() {
+  const raw = document.getElementById('import-input').value.trim().toUpperCase();
+  const typed = raw ? raw.split(/[\s,]+/).filter(s => ['B','P','T'].includes(s)) : [];
+  const combined = [...importBuffer, ...typed];
+  if (!combined.length) { alert('Tap buttons or type results first.'); return; }
+  history = [...history, ...combined];
+  importBuffer = [];
+  document.getElementById('import-input').value = '';
+  renderImportPreview();
+  render();
+}
+
+// ── Shoe Management ───────────────────────────────────────────────────────
+function newShoe() {
+  if (!confirm('Start a new shoe? Current shoe will be saved to history.')) return;
+  if (history.length > 0 || outcomes.length > 0) {
+    shoes.push({
+      id: Date.now(),
+      name: `Shoe ${shoes.length + 1}`,
+      date: new Date().toLocaleDateString(),
+      hands: history.length,
+      outcomes: [...outcomes],
+    });
+    localStorage.setItem('bac-shoes', JSON.stringify(shoes));
+  }
+  history  = [];
+  outcomes = [];
+  pendingRec = null;
+  localStorage.setItem('bac-history',  JSON.stringify(history));
+  localStorage.setItem('bac-outcomes', JSON.stringify(outcomes));
+  updateShoeLabel();
+  renderImportPreview();
+  render();
+}
+
+function updateShoeLabel() {
+  document.getElementById('shoe-label').textContent = `Shoe ${shoes.length + 1}`;
+}
+
+function renderShoeHistory() {
+  const card = document.getElementById('shoe-history-card');
+  const el   = document.getElementById('shoe-history-content');
+  if (!shoes.length) { card.style.display = 'none'; return; }
+  card.style.display = '';
+  el.innerHTML = shoes.slice().reverse().map(s => {
+    const outs = s.outcomes || [];
+    const wins = outs.filter(o => o.result === 'W').length;
+    const total = outs.reduce((sum, o) => sum + o.pnl, 0);
+    const pnlStr = outs.length
+      ? `${total >= 0 ? '+' : ''}$${total.toFixed(2)} (${wins}/${outs.length})`
+      : 'No bets tracked';
+    const pnlColor = total >= 0 ? 'var(--green)' : 'var(--red)';
+    return `<div class="shoe-item">
+      <div>
+        <div class="shoe-name">${s.name}</div>
+        <div class="shoe-meta">${s.date} · ${s.hands} hands</div>
+      </div>
+      <div style="font-size:0.78rem;font-weight:700;color:${outs.length ? pnlColor : 'var(--muted)'};">${pnlStr}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Stats ─────────────────────────────────────────────────────────────────
+function renderStats() {
+  const total = history.length;
+  const b = history.filter(h => h === 'B').length;
+  const p = history.filter(h => h === 'P').length;
+  const t = history.filter(h => h === 'T').length;
+  document.getElementById('stat-b').textContent = total ? Math.round(b/total*100)+'%' : '0%';
+  document.getElementById('stat-p').textContent = total ? Math.round(p/total*100)+'%' : '0%';
+  document.getElementById('stat-t').textContent = total ? Math.round(t/total*100)+'%' : '0%';
+
+  let streak = 0, sv = null;
+  if (total) { sv = history[total-1]; for (let i=total-1;i>=0;i--) { if(history[i]===sv) streak++; else break; } }
+  const se = document.getElementById('stat-streak');
+  se.textContent = streak ? `${sv}×${streak}` : '—';
+  se.style.color = sv==='B'?'var(--banker)':sv==='P'?'var(--player)':sv==='T'?'var(--tie)':'var(--yellow)';
+  renderPatternBadges(streak, sv);
+}
+
+function renderPatternBadges(streak, sv) {
+  const pr = document.getElementById('pattern-row');
+  if (history.length < 5) { pr.innerHTML=''; return; }
+  const recent = history.filter(h=>h!=='T').slice(-20);
+  let sw=0; for(let i=1;i<recent.length;i++) if(recent[i]!==recent[i-1]) sw++;
+  const cr = sw/Math.max(1,recent.length-1);
+  const badges = [];
+  if (streak>=3 && sv!=='T') badges.push(`<span class="pat-badge active-streak"><i class="fa-solid fa-fire"></i> ${sv==='B'?'Banker':'Player'} on fire (${streak})</span>`);
+  if (cr>0.6)       badges.push(`<span class="pat-badge choppy"><i class="fa-solid fa-shuffle"></i> Choppy shoe</span>`);
+  else if (cr<0.35) badges.push(`<span class="pat-badge streaky"><i class="fa-solid fa-arrow-trend-up"></i> Streaky shoe</span>`);
+  else              badges.push(`<span class="pat-badge neutral"><i class="fa-solid fa-minus"></i> Neutral</span>`);
+  pr.innerHTML = badges.join('');
+}
+
+// ── Deviation ─────────────────────────────────────────────────────────────
+function renderDeviations() {
+  const el = document.getElementById('deviation-content');
+  if (history.length < 10) { el.innerHTML='<div class="empty-state">Need 10+ hands</div>'; return; }
+  const total = history.length;
+  const counts = { B: history.filter(h=>h==='B').length, P: history.filter(h=>h==='P').length, T: history.filter(h=>h==='T').length };
+  const actuals = { B: counts.B/total*100, P: counts.P/total*100, T: counts.T/total*100 };
+  const colors = { B: 'var(--banker)', P: 'var(--player)', T: 'var(--tie)' };
+  const names  = { B: 'Banker', P: 'Player', T: 'Tie' };
+
+  el.innerHTML = ['B','P','T'].map(k => {
+    const exp = EXPECTED[k], act = actuals[k], diff = act - exp;
+    const diffStr = diff >= 0 ? `+${diff.toFixed(1)}%` : `${diff.toFixed(1)}%`;
+    const diffCls = diff >= 0 ? 'dev-diff-pos' : 'dev-diff-neg';
+    return `<div class="dev-row">
+      <div class="dev-name" style="color:${colors[k]}">${names[k]}</div>
+      <div class="dev-bar-wrap">
+        <div class="dev-bar-expected" style="width:${exp}%;background:${colors[k]}"></div>
+        <div class="dev-bar-actual" style="width:${Math.min(act,100)}%;background:${colors[k]}"></div>
+        <div class="dev-marker" style="left:${exp}%"></div>
+      </div>
+      <div class="dev-vals">${act.toFixed(1)}% <span class="${diffCls}">${diffStr}</span></div>
+    </div>`;
+  }).join('') + `<div style="font-size:0.62rem;color:var(--muted);margin-top:4px;">White line = expected. Bar = actual. Expected: B=${EXPECTED.B}% P=${EXPECTED.P}% T=${EXPECTED.T}%</div>`;
+}
+
+// ── Hot Zones ─────────────────────────────────────────────────────────────
+function renderHotZones() {
+  const el = document.getElementById('hot-zones-content');
+  if (history.length < 5) { el.innerHTML='<div class="empty-state">Need 5+ hands</div>'; return; }
+  const windows = [5, 10, 20, history.length];
+  const labels  = ['Last 5','Last 10','Last 20','All'];
+  const pct = (arr, v) => arr.length ? (arr.filter(h=>h===v).length/arr.length*100).toFixed(0)+'%' : '—';
+  const hot = (arr, v) => {
+    if (!arr.length) return '';
+    const p = arr.filter(h=>h===v).length/arr.length*100;
+    if (p > 55) return '🔥'; if (p < 35) return '❄️'; return '';
+  };
+  el.innerHTML = `<table class="hz-table">
+    <thead><tr>
+      <th class="hz-lbl"></th>
+      <th style="color:var(--banker)">Banker</th>
+      <th style="color:var(--player)">Player</th>
+      <th style="color:var(--tie)">Tie</th>
+    </tr></thead>
+    <tbody>
+      ${windows.map((w,i) => {
+        const arr = history.slice(-w);
+        return `<tr>
+          <td class="hz-lbl">${labels[i]}</td>
+          <td style="color:var(--banker)">${pct(arr,'B')} ${hot(arr,'B')}</td>
+          <td style="color:var(--player)">${pct(arr,'P')} ${hot(arr,'P')}</td>
+          <td style="color:var(--tie)">${pct(arr,'T')} ${hot(arr,'T')}</td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>
+  <div style="font-size:0.62rem;color:var(--muted);margin-top:5px;">🔥 Hot (>55%) · ❄️ Cold (<35%)</div>`;
+}
+
+// ── Alternation Index ─────────────────────────────────────────────────────
+function renderAlternationIndex() {
+  const h = history.filter(x=>x!=='T');
+  if (h.length < 5) {
+    document.getElementById('alt-needle').style.left = '50%';
+    document.getElementById('alt-score').textContent = '—';
+    document.getElementById('alt-score').style.color = 'var(--muted)';
+    document.getElementById('alt-label').textContent = 'Log 5+ hands to calculate';
+    return;
+  }
+  let sw = 0;
+  for (let i=1;i<h.length;i++) if(h[i]!==h[i-1]) sw++;
+  const score = Math.round(sw/(h.length-1)*100);
+  document.getElementById('alt-needle').style.left = score + '%';
+  document.getElementById('alt-score').textContent = score;
+  let color, label;
+  if (score < 35)      { color='var(--orange)'; label='Strongly streaky — follow the streak'; }
+  else if (score < 45) { color='var(--yellow)'; label='Leaning streaky — slight streak tendency'; }
+  else if (score < 55) { color='var(--text)';   label='Balanced — no strong pattern'; }
+  else if (score < 65) { color='var(--purple)'; label='Leaning choppy — consider switching'; }
+  else                 { color='var(--player)'; label='Strongly choppy — bet opposite'; }
+  document.getElementById('alt-score').style.color = color;
+  document.getElementById('alt-label').textContent = label;
+}
+
+// ── Shoe Penetration ──────────────────────────────────────────────────────
+function renderShoePenetration() {
+  const MAX = 80;
+  const n = history.length;
+  const pct = Math.min(100, Math.round(n/MAX*100));
+  document.getElementById('pen-bar').style.width = pct + '%';
+  document.getElementById('pen-label').textContent = `${n} / ~${MAX} hands`;
+  document.getElementById('shoe-pct').textContent = pct + '% through';
+  let note = '';
+  if (n < 20)      note = 'Early shoe — patterns not yet reliable.';
+  else if (n < 40) note = 'Mid-early shoe — basic patterns starting to form.';
+  else if (n < 60) note = 'Mid shoe — patterns most reliable here.';
+  else             note = 'Late shoe — patterns well established. Trust the data.';
+  document.getElementById('pen-note').textContent = note;
+}
+
+// ── Pattern Repeat ────────────────────────────────────────────────────────
+function renderPatternRepeat() {
+  const el = document.getElementById('pattern-repeat-content');
+  if (history.length < 10) { el.innerHTML='<div class="empty-state">Need 10+ hands to detect patterns</div>'; return; }
+  const found = {};
+  for (let len=2; len<=4; len++) {
+    for (let i=0; i<=history.length-len; i++) {
+      const seq = history.slice(i, i+len).join('');
+      found[seq] = (found[seq]||0) + 1;
+    }
+  }
+  const sorted = Object.entries(found)
+    .filter(([k,v]) => v >= 3 && k.length >= 2)
+    .sort((a,b) => b[1]-a[1])
+    .slice(0, 6);
+  if (!sorted.length) { el.innerHTML='<div class="empty-state">No significant repeating patterns yet</div>'; return; }
+  el.innerHTML = sorted.map(([seq, count]) => {
+    const pills = seq.split('').map(c => `<div class="repeat-pill ${c}">${c}</div>`).join('');
+    const last  = history.slice(-seq.length).join('');
+    const match = last === seq ? `<span style="color:var(--yellow);font-size:0.65rem;margin-left:6px;">← current!</span>` : '';
+    return `<div class="repeat-item">
+      <div class="repeat-seq">${pills}</div>
+      <div style="display:flex;align-items:center;gap:4px;"><span class="repeat-count">×${count}</span>${match}</div>
+    </div>`;
+  }).join('') + `<div style="font-size:0.62rem;color:var(--muted);margin-top:6px;">"← current!" means you just completed this pattern</div>`;
+}
+
+// ── Big Road builder ──────────────────────────────────────────────────────
+function buildBigRoadColumns() {
+  const ROWS = 6;
+  const cols = [];
+  let curCol = -1, curRow = 0, lastMain = null;
+  history.forEach(r => {
+    if (r === 'T') { if (curCol >= 0 && curRow > 0) cols[curCol].ties = (cols[curCol].ties||0)+1; return; }
+    if (r !== lastMain) {
+      curCol++; curRow = 0; cols[curCol] = { outcome: r, length: 0, ties: 0 }; lastMain = r;
+    } else if (curRow >= ROWS) {
+      curCol++; curRow = ROWS - 1; cols[curCol] = { outcome: r, length: ROWS-1, ties: 0 };
+    }
+    curRow++; cols[curCol].length = curRow;
+  });
+  return cols;
+}
+
+function buildBigRoadGrid() {
+  const ROWS = 6;
+  const cols = buildBigRoadColumns();
+  return cols.map(c => { const col = Array(ROWS).fill(null); for (let r=0;r<c.length;r++) col[r]=c.outcome; return col; });
+}
+
+// ── Derived Road builder ──────────────────────────────────────────────────
+function buildDerivedRoad(skip) {
+  const ROWS = 6;
+  const cols = buildBigRoadColumns();
+  const results = [];
+  for (let c = skip+1; c < cols.length; c++) {
+    const len = cols[c].length;
+    for (let r = 0; r < len; r++) {
+      let isRed;
+      if (r === 0) {
+        const a = cols[c-1]?.length || 0, b = cols[c-1-skip]?.length || 0;
+        isRed = (a === b) || (a > 1 && b > 1);
+      } else {
+        const ref = cols[c-1-skip]; isRed = ref && ref.length > r;
+      }
+      results.push(isRed ? 'R' : 'U');
+    }
+  }
+  return results;
+}
+
+function buildDerivedGrid(results) {
+  const ROWS = 6;
+  const grid = []; let col = -1, row = 0;
+  results.forEach(r => {
+    if (col < 0 || row >= ROWS) { col++; row = 0; grid[col] = Array(ROWS).fill(null); }
+    else if (col >= 0 && grid[col][row-1] !== r) { col++; row = 0; grid[col] = Array(ROWS).fill(null); }
+    if (!grid[col]) grid[col] = Array(ROWS).fill(null);
+    grid[col][row] = r; row++;
+  });
+  return grid;
+}
+
+// ── Road Rendering ────────────────────────────────────────────────────────
+function switchRoad(name) {
+  activeRoad = name;
+  document.querySelectorAll('.road-tab').forEach((t,i) => {
+    t.classList.toggle('active', ['big','eye','small','cockroach'][i] === name);
+  });
+  renderRoad(name);
+}
+
+function renderRoad(name) {
+  const display = document.getElementById('road-display');
+  const legend  = document.getElementById('road-legend');
+  const MIN_COLS = 20;
+  if (name === 'big') {
+    const grid = buildBigRoadGrid();
+    const ROWS = 6, totalCols = Math.max(grid.length + 2, MIN_COLS);
+    let html = `<div class="big-road-grid" style="grid-template-columns:repeat(${totalCols},30px)">`;
+    for (let r=0; r<ROWS; r++) for (let c=0; c<totalCols; c++) {
+      const v = grid[c]?.[r] || null;
+      html += v ? `<div class="br-cell ${v}">${v}</div>` : `<div class="br-cell empty"></div>`;
+    }
+    html += '</div>';
+    display.innerHTML = html;
+    legend.textContent = 'Red=Banker · Blue=Player · Green=Tie';
+  } else {
+    const skip = name==='eye'?1:name==='small'?2:3;
+    const results = buildDerivedRoad(skip);
+    const grid = buildDerivedGrid(results);
+    const ROWS = 6, totalCols = Math.max((grid.length||0)+2, MIN_COLS);
+    let html = `<div class="derived-road-grid" style="grid-template-columns:repeat(${totalCols},22px)">`;
+    for (let r=0; r<ROWS; r++) for (let c=0; c<totalCols; c++) {
+      const v = grid[c]?.[r] || null;
+      html += v ? `<div class="dr-cell ${v}">●</div>` : `<div class="dr-cell empty"></div>`;
+    }
+    html += '</div>';
+    display.innerHTML = html;
+    const nm = {eye:'Big Eye Boy (starts at 2nd column)',small:'Small Road (starts at 3rd column)',cockroach:'Cockroach Road (starts at 4th column)'};
+    legend.textContent = `${nm[name]} · Red=Regular · Blue=Irregular`;
+  }
+  document.querySelector('.road-wrap').scrollLeft = 99999;
+}
+
+// ── Recommendation ────────────────────────────────────────────────────────
+function recommend() {
+  const h = history.filter(r=>r!=='T');
+  if (h.length < 5) return null;
+  const last = h[h.length-1];
+
+  let streak=1;
+  for (let i=h.length-2;i>=0;i--) { if(h[i]===last) streak++; else break; }
+
+  const recent = h.slice(-20);
+  let sw=0; for(let i=1;i<recent.length;i++) if(recent[i]!==recent[i-1]) sw++;
+  const cr = sw/Math.max(1,recent.length-1);
+  const isChoppy = cr > 0.6;
+  const isStreaky = cr < 0.35;
+
+  const last10 = h.slice(-10);
+  const b10pct  = last10.filter(x=>x==='B').length/last10.length;
+  const p10pct  = last10.filter(x=>x==='P').length/last10.length;
+  const hotBanker = b10pct > 0.6;
+  const hotPlayer = p10pct > 0.6;
+
+  const penBonus = Math.min(8, Math.floor(history.length / 10));
+
+  // Recent outcome penalty — if last 5 bets went 0-2 wins, reduce confidence by up to 6pts
+  const recentBets = outcomes.slice(-5).filter(o => o.result !== 'S');
+  let confPenalty = 0;
+  if (recentBets.length >= 3) {
+    const recentWins = recentBets.filter(o => o.result === 'W').length;
+    const recentWR   = recentWins / recentBets.length;
+    if (recentWR < 0.4) confPenalty = 6;
+    else if (recentWR < 0.5) confPenalty = 3;
+  }
+
+  let bet, confidence, reason, signal;
+
+  if (streak >= 5) {
+    bet=''; bet=last; confidence=Math.min(73,55+streak*3+penBonus); reason=`Strong ${streak}-hand streak — ride it`; signal='streak-strong';
+  } else if (streak >= 3 && isStreaky) {
+    bet=last; confidence=64+penBonus; reason=`${streak}-hand streak in a streaky shoe`; signal='streak-choppy';
+  } else if (streak >= 3) {
+    bet=last; confidence=59+penBonus; reason=`Active ${streak}-hand streak`; signal='streak-moderate';
+  } else if (isChoppy && streak >= 2) {
+    bet=last==='B'?'P':'B'; confidence=62+penBonus; reason='Choppy shoe — switch sides'; signal='choppy-switch';
+  } else if (isChoppy) {
+    bet=last==='B'?'P':'B'; confidence=57+penBonus; reason='Choppy pattern — bet opposite'; signal='choppy-opposite';
+  } else if (hotBanker) {
+    bet='B'; confidence=58+penBonus; reason='Banker running hot (last 10 hands)'; signal='hot-banker';
+  } else if (hotPlayer) {
+    bet='P'; confidence=57+penBonus; reason='Player running hot (last 10 hands)'; signal='hot-player';
+  } else {
+    bet='B'; confidence=51; reason='No strong signal — Banker slight statistical edge'; signal='statistical';
+  }
+
+  confidence = Math.min(confidence - confPenalty, 78);
+  return { bet, confidence, reason, signal };
+}
+
+// ── Kelly Criterion ───────────────────────────────────────────────────────
+function kellyBet(bet, confidence) {
+  const p = confidence / 100;
+  const q = 1 - p;
+  const b = bet === 'B' ? 0.95 : bet === 'T' ? 8 : 1.0;
+  const kelly = (p * b - q) / b;
+  if (kelly <= 0) return +(betSize * 0.5).toFixed(2);
+  const fraction = Math.min(kelly * 0.25, 0.5); // quarter Kelly, capped
+  return +(Math.round(betSize * (1 + fraction) * 2) / 2).toFixed(2);
+}
+
+function renderRecommendation() {
+  const rec = recommend();
+  const box        = document.getElementById('rec-box');
+  const betEl      = document.getElementById('rec-bet');
+  const reasonEl   = document.getElementById('rec-reason');
+  const bar        = document.getElementById('conf-bar');
+  const pctEl      = document.getElementById('conf-pct');
+  const section    = document.getElementById('outcome-section');
+  const kellyRow   = document.getElementById('kelly-row');
+  const kellyVal   = document.getElementById('kelly-val');
+  const accStrip   = document.getElementById('acc-strip');
+  const colors = { B:'var(--banker)', P:'var(--player)', T:'var(--tie)' };
+  const names  = { B:'BANKER', P:'PLAYER', T:'TIE' };
+
+  if (!rec) {
+    box.className='rec-box none'; betEl.className='rec-bet';
+    betEl.textContent='—'; reasonEl.textContent='Log at least 5 hands to get a recommendation';
+    bar.style.width='0%'; pctEl.textContent='—';
+    section.style.display='none'; accStrip.style.display='none';
+    pendingRec = null; return;
+  }
+
+  // Recent accuracy for box coloring
+  const ra = recentAccuracy(5);
+  let accClass = '';
+  if (ra !== null) {
+    if (ra >= 0.6) accClass = 'acc-hot';
+    else if (ra < 0.4) accClass = 'acc-cold';
+  }
+  box.className = `rec-box ${rec.bet} ${accClass}`;
+  betEl.className = `rec-bet ${rec.bet}`;
+  betEl.textContent = names[rec.bet];
+  reasonEl.textContent = rec.reason;
+  bar.style.width = rec.confidence + '%';
+  bar.style.background = colors[rec.bet];
+  pctEl.textContent = rec.confidence + '%';
+
+  // Accuracy strip
+  const recentForStrip = outcomes.slice(-5).filter(o => o.result !== 'S');
+  if (recentForStrip.length >= 1) {
+    accStrip.style.display = 'flex';
+    const dots = outcomes.slice(-5).map(o => `<div class="acc-dot ${o.result === 'W' ? 'w' : o.result === 'L' ? 'l' : 's'}"></div>`).join('');
+    let badge = '';
+    if (ra !== null && recentForStrip.length >= 3) {
+      const pct = Math.round(ra * 100);
+      if (ra >= 0.6) badge = `<span class="acc-model-badge hot"><i class="fa-solid fa-fire"></i> Model hot ${pct}%</span>`;
+      else if (ra < 0.4) badge = `<span class="acc-model-badge cold"><i class="fa-solid fa-snowflake"></i> Model cold ${pct}%</span>`;
+      else badge = `<span class="acc-model-badge neutral">${pct}% last 5</span>`;
+    }
+    accStrip.innerHTML = `<div class="acc-dots">${dots}</div>${badge}`;
+  } else {
+    accStrip.style.display = 'none';
+  }
+
+  // Outcome buttons
+  section.style.display = '';
+  if (pendingRec === null || pendingRec.signal !== rec.signal) {
+    pendingRec = rec;
+    document.querySelectorAll('.outcome-btn').forEach(b => b.disabled = false);
+  }
+
+  // Kelly suggestion
+  const kBet = kellyBet(rec.bet, rec.confidence);
+  kellyRow.style.display = '';
+  kellyVal.textContent = `$${kBet} ${kBet > betSize ? '↑ (high confidence)' : kBet < betSize ? '↓ (hedge)' : '(standard)'}`;
+}
+
+// ── Recent Accuracy ───────────────────────────────────────────────────────
+function recentAccuracy(n) {
+  const recent = outcomes.slice(-n).filter(o => o.result !== 'S');
+  if (recent.length < 2) return null;
+  return recent.filter(o => o.result === 'W').length / recent.length;
+}
+
+// ── Bet Outcomes ──────────────────────────────────────────────────────────
+function logOutcome(result) {
+  if (!pendingRec) return;
+  const bet = pendingRec.bet;
+  let pnl;
+  if (result === 'W') {
+    pnl = bet === 'B' ? +(betSize * 0.95).toFixed(2) : bet === 'T' ? +(betSize * 8).toFixed(2) : +betSize.toFixed(2);
+  } else {
+    pnl = -betSize;
+  }
+  outcomes.push({ rec: bet, result, pnl, hand: history.length, signal: pendingRec.signal });
+  localStorage.setItem('bac-outcomes', JSON.stringify(outcomes));
+  pendingRec = null;
+  document.querySelectorAll('.outcome-btn').forEach(b => b.disabled = true);
+  if (navigator.vibrate) navigator.vibrate(result === 'W' ? [30, 50, 30] : 60);
+  renderPnL();
+  renderRecommendation(); // refresh accuracy coloring
+}
+
+function logSkip() {
+  if (!pendingRec) return;
+  outcomes.push({ rec: pendingRec.bet, result: 'S', pnl: 0, hand: history.length, signal: pendingRec.signal });
+  localStorage.setItem('bac-outcomes', JSON.stringify(outcomes));
+  pendingRec = null;
+  document.querySelectorAll('.outcome-btn').forEach(b => b.disabled = true);
+  renderPnL();
+}
+
+function clearOutcomes() {
+  if (!outcomes.length) return;
+  if (!confirm('Reset P&L history for this shoe?')) return;
+  outcomes = [];
+  localStorage.setItem('bac-outcomes', JSON.stringify(outcomes));
+  renderPnL();
+  renderRecommendation();
+}
+
+function renderPnL() {
+  const card = document.getElementById('pnl-card');
+  if (!outcomes.length && !shoes.length) { card.style.display = 'none'; return; }
+  card.style.display = '';
+  document.getElementById('pnl-bet-size-label').textContent = betSize;
+
+  // Current shoe (non-skip only for P&L)
+  const bets   = outcomes.filter(o => o.result !== 'S');
+  const wins   = bets.filter(o => o.result === 'W').length;
+  const skips  = outcomes.filter(o => o.result === 'S').length;
+  const total  = bets.reduce((s,o) => s + o.pnl, 0);
+  const wr     = bets.length ? Math.round(wins/bets.length*100) : null;
+
+  const totalEl = document.getElementById('pnl-total');
+  totalEl.textContent = bets.length ? `${total >= 0 ? '+' : ''}$${Math.abs(total).toFixed(2)}` : '—';
+  totalEl.className = 'pnl-val ' + (total > 0 ? 'pnl-pos' : total < 0 ? 'pnl-neg' : 'pnl-neutral');
+
+  const wrEl = document.getElementById('pnl-winrate');
+  wrEl.textContent = wr !== null ? wr+'%' : '—';
+  wrEl.className = 'pnl-val ' + (wr !== null ? (wr >= 50 ? 'pnl-pos' : 'pnl-neg') : 'pnl-neutral');
+
+  document.getElementById('pnl-bets').textContent = bets.length || '—';
+  const wlEl = document.getElementById('pnl-wl');
+  wlEl.textContent = bets.length ? `${wins}W / ${bets.length-wins}L${skips ? ' / '+skips+'S' : ''}` : '—';
+  wlEl.className   = 'pnl-val ' + (wins >= bets.length - wins && bets.length ? 'pnl-pos' : 'pnl-neg');
+
+  // All-time across shoes
+  const atStrip = document.getElementById('alltime-strip');
+  if (shoes.length) {
+    atStrip.style.display = '';
+    const allOuts = [...shoes.flatMap(s => s.outcomes || []), ...outcomes].filter(o => o.result !== 'S');
+    const atTotal = allOuts.reduce((s,o) => s + o.pnl, 0);
+    const atWins  = allOuts.filter(o => o.result === 'W').length;
+    const atWR    = allOuts.length ? Math.round(atWins/allOuts.length*100) : 0;
+    const atColor = atTotal >= 0 ? 'var(--green)' : 'var(--red)';
+    document.getElementById('at-pnl').textContent  = `${atTotal >= 0 ? '+' : ''}$${Math.abs(atTotal).toFixed(2)}`;
+    document.getElementById('at-pnl').style.color  = atColor;
+    document.getElementById('at-wr').textContent   = allOuts.length ? atWR+'%' : '—';
+    document.getElementById('at-wr').style.color   = atWR >= 50 ? 'var(--green)' : 'var(--red)';
+    document.getElementById('at-bets').textContent = allOuts.length;
+  } else {
+    atStrip.style.display = 'none';
+  }
+
+  // Last 5 / Last 10 accuracy meters
+  const lastxRow = document.getElementById('lastx-row');
+  if (bets.length >= 3) {
+    lastxRow.style.display = '';
+    const renderLastX = (n, dotsId, pctId) => {
+      const slice = outcomes.slice(-n);
+      const dots  = document.getElementById(dotsId);
+      const pctEl = document.getElementById(pctId);
+      dots.innerHTML = slice.map(o => `<div class="lx-dot ${o.result==='W'?'w':o.result==='L'?'l':'s'}"></div>`).join('');
+      const realBets = slice.filter(o => o.result !== 'S');
+      if (!realBets.length) { pctEl.textContent='—'; pctEl.style.color='var(--muted)'; return; }
+      const pct = Math.round(realBets.filter(o=>o.result==='W').length / realBets.length * 100);
+      pctEl.textContent = pct+'%';
+      pctEl.style.color = pct >= 60 ? 'var(--green)' : pct < 40 ? 'var(--red)' : 'var(--yellow)';
+    };
+    renderLastX(5,  'lx5-dots',  'lx5-pct');
+    renderLastX(10, 'lx10-dots', 'lx10-pct');
+  } else {
+    lastxRow.style.display = 'none';
+  }
+
+  // P&L chart
+  const chartEl = document.getElementById('pnl-chart');
+  if (bets.length >= 2) {
+    chartEl.style.display = '';
+    renderPnLChart();
+  } else {
+    chartEl.style.display = 'none';
+  }
+
+  // Outcome log (last 30)
+  const log = document.getElementById('outcome-log');
+  log.innerHTML = outcomes.slice(-30).map(o => {
+    const label = o.result === 'W' ? `+$${o.pnl.toFixed(2)}` : o.result === 'L' ? `-$${Math.abs(o.pnl).toFixed(2)}` : 'Skip';
+    return `<div class="ol-pill ${o.result}" title="Bet: ${o.rec} · Signal: ${SIG_LABELS[o.signal]||o.signal}">${label}</div>`;
+  }).join('');
+
+  // Signal accuracy
+  renderSignalAccuracy();
+  // Shoe history
+  renderShoeHistory();
+}
+
+function renderPnLChart() {
+  const el   = document.getElementById('pnl-chart');
+  const bets = outcomes.filter(o => o.result !== 'S');
+  if (bets.length < 2) return;
+
+  const W = 300, H = 70;
+  let running = 0;
+  const points = [{x:0, y:0}];
+  bets.forEach((o,i) => { running += o.pnl; points.push({x:i+1, y:running}); });
+
+  const maxY = Math.max(...points.map(p=>p.y), 0.01);
+  const minY = Math.min(...points.map(p=>p.y), -0.01);
+  const rangeY = maxY - minY || 1;
+
+  const toX = i => ((i / (points.length-1)) * (W-4) + 2).toFixed(1);
+  const toY = v => (H - ((v - minY) / rangeY) * (H-8) - 4).toFixed(1);
+  const zeroY = +toY(0);
+
+  const pathD = points.map((p,i) => `${i===0?'M':'L'} ${toX(i)} ${toY(p.y)}`).join(' ');
+  const finalVal = points[points.length-1].y;
+  const lc = finalVal >= 0 ? '#34d399' : '#f87171';
+
+  // Gradient fill
+  const areaD = `M ${toX(0)} ${zeroY} ${points.map((p,i) => `L ${toX(i)} ${toY(p.y)}`).join(' ')} L ${toX(points.length-1)} ${zeroY} Z`;
+
+  el.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:72px;overflow:visible">
+      <defs>
+        <linearGradient id="pnlGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${lc}" stop-opacity="0.25"/>
+          <stop offset="100%" stop-color="${lc}" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <line x1="2" y1="${zeroY}" x2="${W-2}" y2="${zeroY}" stroke="rgba(255,255,255,0.15)" stroke-width="0.8" stroke-dasharray="3,3"/>
+      <path d="${areaD}" fill="url(#pnlGrad)"/>
+      <path d="${pathD}" fill="none" stroke="${lc}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${toX(points.length-1)}" cy="${toY(finalVal)}" r="3" fill="${lc}"/>
+    </svg>
+    <div style="display:flex;justify-content:space-between;font-size:0.58rem;color:var(--muted);margin-top:1px;">
+      <span>Bet 1</span>
+      <span style="color:${lc};font-weight:700;">${finalVal>=0?'+':''}$${finalVal.toFixed(2)}</span>
+      <span>Bet ${bets.length}</span>
+    </div>`;
+}
+
+// ── Signal Accuracy ───────────────────────────────────────────────────────
+function renderSignalAccuracy() {
+  const card = document.getElementById('signal-card');
+  const el   = document.getElementById('signal-content');
+  const bets = outcomes.filter(o => o.result !== 'S' && o.signal);
+  if (bets.length < 3) { card.style.display = 'none'; return; }
+  card.style.display = '';
+
+  const stats = {};
+  bets.forEach(o => {
+    if (!stats[o.signal]) stats[o.signal] = { w: 0, l: 0, pnl: 0 };
+    stats[o.signal].pnl += o.pnl;
+    if (o.result === 'W') stats[o.signal].w++; else stats[o.signal].l++;
+  });
+
+  const entries = Object.entries(stats)
+    .map(([sig, s]) => ({ sig, total: s.w+s.l, wr: s.w/(s.w+s.l)*100, pnl: s.pnl, ...s }))
+    .sort((a,b) => b.wr - a.wr);
+
+  const bestWR = entries[0]?.wr || 0;
+
+  el.innerHTML = `<table class="sig-table">
+    <thead><tr><th>Signal</th><th>Bets</th><th>Win%</th><th>P&L</th></tr></thead>
+    <tbody>
+      ${entries.map((e,i) => {
+        const isBest = i === 0 && e.total >= 3;
+        const barW   = Math.round(e.wr);
+        const pnlStr = `${e.pnl>=0?'+':''}$${e.pnl.toFixed(2)}`;
+        const pnlColor = e.pnl >= 0 ? 'var(--green)' : 'var(--red)';
+        return `<tr class="${isBest?'best-signal':''}">
+          <td>${SIG_LABELS[e.sig]||e.sig}${isBest?' <span style="color:var(--green);font-size:0.6rem;">★ best</span>':''}</td>
+          <td>${e.total}</td>
+          <td style="color:${e.wr>=50?'var(--green)':'var(--red)'}">
+            ${e.wr.toFixed(0)}%
+            <span class="sig-bar-wrap"><span class="sig-bar-fill" style="width:${barW}%;background:${e.wr>=50?'var(--green)':'var(--red)'}"></span></span>
+          </td>
+          <td style="color:${pnlColor};font-weight:700">${pnlStr}</td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ── History ───────────────────────────────────────────────────────────────
+function renderHistory() {
+  const el = document.getElementById('history-strip');
+  if (!history.length) { el.innerHTML='<div class="empty-state">No hands logged yet</div>'; return; }
+  el.innerHTML = history.slice(-60).map(h=>`<div class="hs-pill ${h}">${h}</div>`).join('');
+}
+
+// ── Copy Session ──────────────────────────────────────────────────────────
+function copySession() {
+  const bets  = outcomes.filter(o => o.result !== 'S');
+  const wins  = bets.filter(o => o.result === 'W').length;
+  const total = bets.reduce((s,o) => s+o.pnl, 0);
+  const wr    = bets.length ? Math.round(wins/bets.length*100) : 0;
+  const lines = [
+    '🃏 Baccarat Session Summary',
+    `Date: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}`,
+    `Shoe: ${document.getElementById('shoe-label').textContent}`,
+    `Hands played: ${history.length}`,
+    '',
+    '── Betting Results ──',
+    `Bets: ${bets.length}  Wins: ${wins}  Losses: ${bets.length-wins}`,
+    `Win Rate: ${wr}%`,
+    `P&L: ${total>=0?'+':''}$${total.toFixed(2)} ($${betSize}/bet)`,
+    '',
+    '── Hand Stats ──',
+    `Banker: ${history.filter(h=>h==='B').length}  Player: ${history.filter(h=>h==='P').length}  Tie: ${history.filter(h=>h==='T').length}`,
+  ];
+
+  // All-time if applicable
+  if (shoes.length) {
+    const allOuts = [...shoes.flatMap(s=>s.outcomes||[]),...outcomes].filter(o=>o.result!=='S');
+    const atTotal = allOuts.reduce((s,o)=>s+o.pnl,0);
+    const atWins  = allOuts.filter(o=>o.result==='W').length;
+    const atWR    = allOuts.length ? Math.round(atWins/allOuts.length*100) : 0;
+    lines.push('', '── All-Time ──', `Shoes: ${shoes.length+1}  Bets: ${allOuts.length}  Win Rate: ${atWR}%  P&L: ${atTotal>=0?'+':''}$${atTotal.toFixed(2)}`);
+  }
+
+  const text = lines.join('\n');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = event.currentTarget;
+      const orig = btn.innerHTML;
+      btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied!';
+      setTimeout(() => { btn.innerHTML = orig; }, 1800);
+    }).catch(() => fallbackCopy(text));
+  } else { fallbackCopy(text); }
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+  alert('Summary copied to clipboard!');
+}
+
+// ── Wake Lock ─────────────────────────────────────────────────────────────
+async function toggleWakeLock() {
+  const btn = document.getElementById('wake-btn');
+  if (wakeLock) {
+    await wakeLock.release(); wakeLock = null;
+    btn.classList.remove('active');
+    btn.innerHTML = '<i class="fa-solid fa-lock"></i> Wake';
+  } else {
+    if (!('wakeLock' in navigator)) { alert('Wake Lock not supported in this browser.'); return; }
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      btn.classList.add('active');
+      btn.innerHTML = '<i class="fa-solid fa-lock-open"></i> Wake';
+      wakeLock.addEventListener('release', () => {
+        wakeLock = null; btn.classList.remove('active');
+        btn.innerHTML = '<i class="fa-solid fa-lock"></i> Wake';
+      });
+    } catch(e) { alert('Could not activate wake lock: ' + e.message); }
+  }
+}
+
+// Re-acquire wake lock if page becomes visible again
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState === 'visible' && wakeLock === null) {
+    const btn = document.getElementById('wake-btn');
+    if (btn.classList.contains('active')) {
+      try { wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
+    }
+  }
+});
+
+// ── Init ──────────────────────────────────────────────────────────────────
+document.getElementById('bet-size-input').value = betSize;
+updateShoeLabel();
+renderImportPreview();
+renderPnL();
+render();
+</script>
+</body>
+</html>
